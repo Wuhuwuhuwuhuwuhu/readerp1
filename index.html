@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>小书屋 🌸</title>
+
+<!-- PWA -->
+<link rel="manifest" href="/reader/manifest.json">
+<meta name="theme-color" content="#f4a7b9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="小书屋">
+<link rel="apple-touch-icon" href="/reader/icons/icon-192.png">
+<link rel="icon" type="image/png" href="/reader/icons/icon-192.png">
+<meta name="description" content="本地电子书阅读器，支持 TXT · DOCX · PDF · Markdown，无需上传，完全本地运行">
+
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500;700&family=Noto+Sans+SC:wght@300;400;500&family=Ma+Shan+Zheng&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+
+<style>
+/* ══════════════ VARIABLES ══════════════ */
+:root{
+  --pink:#f4a7b9; --pink2:#fbd3de; --pink3:#fff0f4;
+  --cream:#fffaf5; --brown:#6b4226;
+  --text:#4a3040; --muted:#a08898;
+  --border:rgba(244,167,185,0.35);
+  --shadow:rgba(180,100,140,0.15);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:'Noto Sans SC',sans-serif;
+  background:linear-gradient(135deg,#fdf0f5 0%,#f5eaff 50%,#eaf5ff 100%);
+  height:100vh;overflow:hidden;
+  display:flex;flex-direction:column;color:var(--text);
+}
+
+/* ══════════════ TOP BAR ══════════════ */
+.topbar{
+  background:rgba(255,255,255,0.82);backdrop-filter:blur(16px);
+  border-bottom:1.5px solid var(--border);
+  padding:0 20px;height:54px;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;box-shadow:0 2px 16px var(--shadow);z-index:20;
+}
+.logo{font-family:'ZCOOL XiaoWei',serif;font-size:20px;color:var(--brown);letter-spacing:3px;display:flex;align-items:center;gap:8px;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.btn-import{
+  background:linear-gradient(135deg,var(--pink),#e88aa0);color:white;border:none;
+  padding:7px 18px;border-radius:20px;font-size:13px;font-family:'Noto Sans SC',sans-serif;
+  font-weight:500;cursor:pointer;letter-spacing:1px;
+  box-shadow:0 3px 12px rgba(244,167,185,0.45);transition:all 0.2s;
+}
+.btn-import:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(244,167,185,0.55);}
+#fi{display:none;}
+
+/* User chip */
+.user-chip{
+  display:flex;align-items:center;gap:8px;
+  background:white;border:1.5px solid var(--border);
+  border-radius:20px;padding:4px 12px 4px 6px;cursor:pointer;
+  transition:all 0.15s;font-size:13px;color:var(--muted);
+}
+.user-chip:hover{border-color:var(--pink);color:#c0607a;}
+.user-avatar{
+  width:26px;height:26px;border-radius:50%;
+  background:linear-gradient(135deg,var(--pink),#c8b5f5);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;color:white;font-weight:600;
+}
+.btn-login{
+  background:white;border:1.5px solid var(--border);
+  color:var(--muted);padding:7px 16px;border-radius:20px;
+  font-size:13px;cursor:pointer;font-family:'Noto Sans SC',sans-serif;
+  transition:all 0.15s;
+}
+.btn-login:hover{border-color:var(--pink);color:#c0607a;}
+
+/* ══════════════ MAIN ══════════════ */
+.main{flex:1;overflow:hidden;position:relative;display:flex;flex-direction:column;}
+
+/* ══════════════ AUTH MODAL ══════════════ */
+.auth-bg{
+  position:fixed;inset:0;
+  background:rgba(80,40,60,0.4);backdrop-filter:blur(6px);
+  z-index:900;display:none;align-items:center;justify-content:center;
+}
+.auth-bg.open{display:flex;}
+.auth-box{
+  background:white;border-radius:24px;
+  padding:32px 32px 28px;
+  width:360px;max-width:94vw;
+  box-shadow:0 24px 64px rgba(180,80,120,0.22);
+  position:relative;
+}
+.auth-close{
+  position:absolute;top:14px;right:16px;
+  background:none;border:none;font-size:20px;
+  color:var(--muted);cursor:pointer;line-height:1;
+}
+.auth-close:hover{color:var(--pink);}
+.auth-logo{text-align:center;font-size:36px;margin-bottom:6px;}
+.auth-title{text-align:center;font-family:'ZCOOL XiaoWei',serif;font-size:18px;color:var(--brown);letter-spacing:2px;margin-bottom:4px;}
+.auth-sub{text-align:center;font-size:12px;color:var(--muted);margin-bottom:22px;}
+
+.auth-tabs{display:flex;gap:0;margin-bottom:24px;border-radius:12px;overflow:hidden;background:var(--pink3);padding:3px;}
+.auth-tab{
+  flex:1;padding:7px;text-align:center;font-size:13px;
+  color:var(--muted);cursor:pointer;border-radius:10px;
+  transition:all 0.2s;background:none;border:none;
+  font-family:'Noto Sans SC',sans-serif;
+}
+.auth-tab.active{background:white;color:#c0607a;font-weight:500;box-shadow:0 2px 8px var(--shadow);}
+
+.auth-form{display:flex;flex-direction:column;gap:12px;}
+.auth-field{display:flex;flex-direction:column;gap:5px;}
+.auth-label{font-size:12px;color:var(--muted);letter-spacing:0.5px;}
+.auth-input{
+  border:1.5px solid #ecdde8;background:#fdf8fb;
+  padding:10px 14px;border-radius:12px;
+  font-size:14px;color:var(--text);outline:none;
+  font-family:'Noto Sans SC',sans-serif;
+  transition:border-color 0.15s,background 0.15s;
+}
+.auth-input:focus{border-color:var(--pink);background:white;}
+.auth-input::placeholder{color:#c8b8c8;}
+.auth-err{font-size:12px;color:#c04060;margin-top:-4px;display:none;}
+.auth-err.show{display:block;}
+.auth-submit{
+  margin-top:6px;
+  background:linear-gradient(135deg,var(--pink),#e07090);
+  color:white;border:none;padding:12px;border-radius:16px;
+  font-size:14px;font-family:'Noto Sans SC',sans-serif;font-weight:500;
+  cursor:pointer;letter-spacing:1px;
+  box-shadow:0 4px 16px rgba(244,167,185,0.45);
+  transition:all 0.2s;
+}
+.auth-submit:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(244,167,185,0.55);}
+
+/* User dropdown */
+.user-dropdown{
+  position:absolute;top:58px;right:20px;
+  background:white;border:1.5px solid var(--border);
+  border-radius:16px;box-shadow:0 8px 30px var(--shadow);
+  padding:8px 0;z-index:800;display:none;min-width:160px;
+}
+.user-dropdown.open{display:block;}
+.ud-head{padding:12px 16px 8px;border-bottom:1px solid var(--border);margin-bottom:4px;}
+.ud-name{font-size:14px;color:var(--brown);font-weight:500;}
+.ud-email{font-size:11px;color:var(--muted);margin-top:2px;}
+.ud-item{
+  padding:9px 16px;font-size:13px;color:var(--text);
+  cursor:pointer;transition:background 0.1s;
+  display:flex;align-items:center;gap:8px;
+}
+.ud-item:hover{background:var(--pink3);}
+.ud-item.danger{color:#c04050;}
+
+/* ══════════════ SHELF ══════════════ */
+#shelf-view{flex:1;overflow-y:auto;padding:28px 32px;}
+#shelf-view::-webkit-scrollbar{width:5px;}
+#shelf-view::-webkit-scrollbar-thumb{background:var(--pink2);border-radius:4px;}
+.shelf-header{display:flex;align-items:center;gap:10px;margin-bottom:22px;}
+.shelf-title{font-family:'ZCOOL XiaoWei',serif;font-size:15px;color:var(--brown);letter-spacing:3px;}
+.bk-cnt{background:var(--pink2);color:#c0607a;font-size:11px;padding:2px 10px;border-radius:12px;}
+.books-grid{display:grid;grid-template-columns:repeat(auto-fill,120px);gap:24px 28px;}
+
+/* Book card */
+.book-card{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;transition:transform 0.2s;}
+.book-card:hover{transform:translateY(-5px);}
+.book-cover{
+  width:88px;height:116px;border-radius:4px 10px 10px 4px;
+  position:relative;
+  box-shadow:3px 5px 16px rgba(0,0,0,0.18),-2px 0 0 rgba(0,0,0,0.06);
+  overflow:hidden;display:flex;align-items:center;justify-content:center;
+  transition:box-shadow 0.2s;
+}
+.book-card:hover .book-cover{box-shadow:5px 8px 22px rgba(0,0,0,0.25),-2px 0 0 rgba(0,0,0,0.06);}
+.book-cover::before{content:'';position:absolute;left:0;top:0;bottom:0;width:10px;background:rgba(0,0,0,0.12);}
+.book-cover::after{content:'';position:absolute;left:10px;top:0;bottom:0;width:2px;background:rgba(255,255,255,0.18);}
+.book-cover-inner{
+  padding:10px 12px 10px 18px;
+  font-family:'Noto Serif SC',serif;font-size:11px;
+  color:rgba(255,255,255,0.92);text-align:center;line-height:1.55;word-break:break-all;
+  display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;
+  text-shadow:0 1px 4px rgba(0,0,0,0.3);position:relative;z-index:1;
+}
+.book-emoji{position:absolute;bottom:6px;right:8px;font-size:18px;opacity:0.6;}
+.book-label{font-size:11.5px;color:var(--muted);text-align:center;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.bc-0{background:linear-gradient(145deg,#f4a7b9,#e07090);}
+.bc-1{background:linear-gradient(145deg,#b5d5f5,#7aaad0);}
+.bc-2{background:linear-gradient(145deg,#c8b5f5,#9a7ad0);}
+.bc-3{background:linear-gradient(145deg,#f5c8a0,#d09060);}
+.bc-4{background:linear-gradient(145deg,#a0d5b5,#60a880);}
+.bc-5{background:linear-gradient(145deg,#f5e0a0,#d0b040);}
+.bc-6{background:linear-gradient(145deg,#f0b5c8,#c07890);}
+.bc-7{background:linear-gradient(145deg,#a8c8f5,#5888c0);}
+.empty-shelf{height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+.empty-icon{font-size:72px;animation:float 3s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.empty-text{font-family:'ZCOOL XiaoWei',serif;font-size:20px;color:var(--pink);letter-spacing:3px;}
+.empty-sub{font-size:13px;color:var(--muted);letter-spacing:1px;}
+.empty-hint{background:white;border:1.5px dashed var(--pink2);border-radius:12px;padding:10px 22px;font-size:12px;color:var(--muted);margin-top:4px;}
+
+/* ══════════════ READER ══════════════ */
+#reader-view{flex:1;flex-direction:column;overflow:hidden;}
+.reader-body{flex:1;display:flex;overflow:hidden;position:relative;}
+
+/* TOC */
+.toc-panel{
+  width:210px;flex-shrink:0;
+  background:rgba(255,250,253,0.96);
+  border-right:1.5px solid var(--border);
+  display:flex;flex-direction:column;
+  transition:width 0.3s,opacity 0.3s;overflow:hidden;
+}
+.toc-panel.hidden{width:0;opacity:0;}
+.toc-head{padding:12px 16px;flex-shrink:0;font-size:12px;color:var(--pink);letter-spacing:2px;font-family:'ZCOOL XiaoWei',serif;border-bottom:1px solid var(--border);}
+.toc-list{flex:1;overflow-y:auto;padding:6px 0;}
+.toc-list::-webkit-scrollbar{width:3px;}
+.toc-list::-webkit-scrollbar-thumb{background:var(--pink2);border-radius:3px;}
+.toc-item{padding:7px 16px;font-size:12px;color:var(--muted);cursor:pointer;transition:all 0.15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.toc-item:hover{color:var(--pink);background:rgba(244,167,185,0.08);}
+.toc-item.active{color:#c0607a;background:rgba(244,167,185,0.14);font-weight:500;}
+
+/* ══════════════ SCROLL MODE ══════════════ */
+.reading-wrap{flex:1;overflow-y:auto;position:relative;background:var(--cream);}
+.reading-wrap::-webkit-scrollbar{width:5px;}
+.reading-wrap::-webkit-scrollbar-thumb{background:var(--pink2);border-radius:4px;}
+.reading-content{
+  max-width:660px;margin:0 auto;
+  padding:40px 36px 80px;
+  font-size:17px;line-height:1.9;
+  transition:font-size 0.2s,line-height 0.2s;
+}
+/* Heading colors are set per-theme via JS inline style */
+.reading-content p{margin-bottom:0.85em;}
+.book-title-block{text-align:center;padding:16px 0 36px;margin-bottom:36px;border-bottom:1px solid rgba(244,167,185,0.3);}
+.book-title-block .subtitle{font-size:0.85em;margin-top:6px;letter-spacing:1px;opacity:0.6;}
+
+/* ══════════════ PAGE MODE ══════════════ */
+.page-wrap{
+  flex:1;overflow:hidden;position:relative;
+  background:var(--cream);
+}
+.page-area{
+  position:absolute;inset:0;
+  display:flex;align-items:stretch;
+}
+.page-left-hit,
+.page-right-hit{
+  position:absolute;top:0;bottom:0;width:15%;z-index:5;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;transition:opacity 0.2s;
+}
+.page-left-hit{left:0;}
+.page-right-hit{right:0;}
+.page-left-hit:hover,.page-right-hit:hover{opacity:1;}
+.page-arrow{
+  font-size:28px;color:rgba(200,100,140,0.5);
+  background:rgba(255,255,255,0.6);
+  width:40px;height:40px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(4px);
+}
+
+.page-content{
+  flex:1;
+  max-width:660px;margin:0 auto;
+  padding:40px 36px 36px;
+  font-size:17px;line-height:1.9;
+  overflow:hidden;
+  column-count:1;
+  /* Page mode clips content to visible area */
+}
+/* Animation */
+.page-slide-out-left{ animation:slideOutLeft 0.25s ease forwards; }
+.page-slide-in-right{ animation:slideInRight 0.25s ease forwards; }
+.page-slide-out-right{ animation:slideOutRight 0.25s ease forwards; }
+.page-slide-in-left{ animation:slideInLeft 0.25s ease forwards; }
+@keyframes slideOutLeft{to{transform:translateX(-60px);opacity:0;}}
+@keyframes slideInRight{from{transform:translateX(60px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+@keyframes slideOutRight{to{transform:translateX(60px);opacity:0;}}
+@keyframes slideInLeft{from{transform:translateX(-60px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+
+.page-indicator{
+  position:absolute;bottom:12px;left:50%;transform:translateX(-50%);
+  font-size:12px;opacity:0.45;pointer-events:none;letter-spacing:1px;
+}
+
+/* ══════════════ THEME COLORS ══════════════ */
+/* Applied via data-theme attribute on .reading-wrap / .page-wrap */
+[data-theme="paper"]{background:#fffaf5;color:#4a3040;}
+[data-theme="eye"]  {background:#f0f7ee;color:#2a3820;}
+[data-theme="lavender"]{background:#f5f0ff;color:#362550;}
+[data-theme="night"]{background:#1e1825;color:#d8cce8;}
+[data-theme="night"] .toc-panel{background:#251c2e;border-color:rgba(200,150,200,0.2);}
+[data-theme="night"] .toc-head{color:#c8a0c8;}
+[data-theme="night"] .toc-item{color:#9080a0;}
+[data-theme="night"] .toc-item:hover{color:#e0b0d8;}
+
+/* PDF */
+.pdf-wrap{flex:1;display:none;flex-direction:column;background:#555;}
+#pdf-iframe{flex:1;border:none;width:100%;height:100%;}
+.pdf-fallback{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:16px;padding:32px;text-align:center;background:var(--cream);
+}
+.pdf-fallback-icon{font-size:60px;}
+.pdf-fallback-title{font-size:17px;color:var(--brown);font-weight:500;}
+.pdf-fallback-msg{font-size:13px;color:var(--muted);line-height:1.8;max-width:320px;background:white;border-radius:14px;padding:16px 20px;border:1.5px dashed var(--pink2);}
+
+/* Progress */
+.progress-wrap{height:3px;background:rgba(244,167,185,0.15);flex-shrink:0;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--pink),#c8b5f5);transition:width 0.25s;border-radius:0 2px 2px 0;}
+
+/* ══════════════ BOTTOM BAR (3-tab) ══════════════ */
+.bottom-bar{
+  height:58px;flex-shrink:0;
+  background:rgba(255,255,255,0.94);
+  backdrop-filter:blur(20px);
+  border-top:1.5px solid var(--border);
+  display:flex;align-items:stretch;
+  box-shadow:0 -2px 20px var(--shadow);
+  z-index:100;
+}
+.nav-btn-wrap{flex:1;display:flex;align-items:stretch;}
+.nav-btn-wrap:not(:last-child){border-right:1px solid var(--border);}
+.nav-btn{
+  flex:1;border:none;background:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;cursor:pointer;
+  font-family:"Noto Sans SC",sans-serif;
+  color:var(--muted);transition:all 0.15s;
+  font-size:18px;position:relative;
+}
+.nav-btn span{font-size:10px;letter-spacing:0.5px;}
+.nav-btn:hover{background:var(--pink3);color:#c0607a;}
+.nav-btn.active-tab{color:#c0607a;}
+.nav-btn.active-tab::after{
+  content:"";position:absolute;bottom:0;left:25%;right:25%;
+  height:2.5px;background:var(--pink);border-radius:2px 2px 0 0;
+}
+
+/* ══════════════ SETTINGS DRAWER ══════════════ */
+.settings-drawer{
+  flex-shrink:0;
+  max-height:0;overflow:hidden;
+  transition:max-height 0.32s cubic-bezier(0.4,0,0.2,1);
+  background:rgba(255,255,255,0.97);
+  border-top:1.5px solid var(--border);
+  backdrop-filter:blur(20px);
+}
+.settings-drawer.open{max-height:420px;}
+.drawer-inner{padding:14px 18px 10px;display:flex;flex-direction:column;gap:0;}
+.drawer-row{display:flex;align-items:center;gap:10px;min-height:40px;}
+.drawer-row-label{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;width:28px;flex-shrink:0;text-align:right;}
+.drawer-row-content{display:flex;align-items:center;gap:6px;flex:1;flex-wrap:wrap;}
+.drawer-divider{height:1px;background:var(--border);margin:3px 0;}
+.drawer-mini-sep{width:1px;height:18px;background:var(--border);margin:0 4px;flex-shrink:0;}
+.opt-btn{padding:5px 12px;border:1.5px solid var(--border);background:white;border-radius:20px;cursor:pointer;font-size:12px;color:var(--muted);font-family:"Noto Sans SC",sans-serif;transition:all 0.15s;white-space:nowrap;}
+.opt-btn:hover{border-color:var(--pink);color:#c0607a;background:var(--pink3);}
+.opt-btn.active{border-color:var(--pink);color:#c0607a;background:var(--pink3);font-weight:600;}
+.size-btn{padding:5px 10px;}
+.size-display{font-size:13px;color:var(--text);min-width:36px;text-align:center;font-family:"Noto Sans SC",sans-serif;}
+.theme-card{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border-radius:10px;padding:5px 4px 4px;border:2px solid transparent;transition:all 0.15s;}
+.theme-card:hover{border-color:var(--pink2);background:var(--pink3);}
+.theme-card.active{border-color:var(--pink);background:var(--pink3);}
+.tc-swatch{width:34px;height:22px;border-radius:6px;position:relative;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.15);}
+.tc-swatch::after{content:"文";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-family:"Noto Serif SC",serif;}
+.tc-paper{background:#fffaf5;}.tc-paper::after{color:#4a3040;}
+.tc-eye{background:#f0f7ee;}.tc-eye::after{color:#2a3820;}
+.tc-lavender{background:#f5f0ff;}.tc-lavender::after{color:#362550;}
+.tc-night{background:#1e1825;}.tc-night::after{color:#d8cce8;}
+.tc-guofeng{background:#f9f0e0;}.tc-guofeng::after{color:#5c2a0e;}
+.tc-ocean{background:#e8f4f8;}.tc-ocean::after{color:#1a3a50;}
+.theme-name{font-size:9.5px;color:var(--muted);}
+.theme-card.active .theme-name{color:#c0607a;font-weight:600;}
+.color-swatches{display:flex;gap:6px;align-items:center;}
+.color-dot{width:22px;height:22px;border-radius:50%;border:2.5px solid transparent;cursor:pointer;transition:all 0.15s;flex-shrink:0;}
+.color-dot:hover{transform:scale(1.15);}
+.color-dot.active{border-color:var(--pink);box-shadow:0 0 0 2px white,0 0 0 4px var(--pink);}
+.width-slider{accent-color:var(--pink);}
+
+/* Loading */
+.loading{position:absolute;inset:0;background:rgba(255,250,253,0.88);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:300;}
+.loading.on{display:flex;}
+.spin{width:36px;height:36px;border:3px solid var(--pink2);border-top-color:var(--pink);border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Drag */
+.drag-ov{position:fixed;inset:0;background:rgba(255,220,235,0.9);backdrop-filter:blur(8px);z-index:1000;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+.drag-ov.on{display:flex;}
+.drag-big{font-size:80px;animation:bounce 0.6s ease-in-out infinite alternate;}
+@keyframes bounce{to{transform:translateY(-12px)}}
+.drag-txt{font-family:'ZCOOL XiaoWei',serif;font-size:22px;color:#c0607a;letter-spacing:4px;}
+
+/* Toast */
+.toast{position:fixed;bottom:72px;left:50%;transform:translateX(-50%) translateY(16px);background:rgba(100,40,60,0.88);color:#fbd3de;padding:9px 22px;border-radius:20px;font-size:13px;letter-spacing:0.5px;opacity:0;transition:all 0.3s;z-index:9999;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* Ctx */
+.ctx{position:fixed;background:white;border:1.5px solid var(--border);border-radius:12px;box-shadow:0 8px 28px var(--shadow);z-index:500;padding:6px 0;display:none;min-width:140px;}
+.ctx.open{display:block;}
+.ctx-item{padding:9px 18px;font-size:13px;color:var(--text);cursor:pointer;transition:background 0.1s;display:flex;align-items:center;gap:8px;}
+.ctx-item:hover{background:var(--pink3);}
+.ctx-item.del{color:#c04050;}
+
+/* Delete modal */
+.modal-bg{position:fixed;inset:0;background:rgba(80,40,60,0.35);backdrop-filter:blur(4px);z-index:800;display:none;align-items:center;justify-content:center;}
+.modal-bg.open{display:flex;}
+.modal-box{background:white;border-radius:20px;padding:28px;max-width:300px;width:90%;box-shadow:0 20px 60px rgba(180,80,120,0.2);}
+.modal-icon{font-size:40px;text-align:center;margin-bottom:12px;}
+.modal-title{font-size:16px;color:var(--brown);font-weight:500;margin-bottom:8px;text-align:center;}
+.modal-msg{font-size:13px;color:var(--muted);line-height:1.7;text-align:center;margin-bottom:20px;}
+.modal-btns{display:flex;gap:10px;}
+.modal-cancel{flex:1;padding:9px;border:1.5px solid var(--border);background:white;border-radius:20px;cursor:pointer;font-size:13px;color:var(--muted);transition:all 0.15s;}
+.modal-cancel:hover{background:var(--pink3);border-color:var(--pink);color:#c0607a;}
+.modal-confirm{flex:1;padding:9px;border:none;background:linear-gradient(135deg,#e88,#c05070);color:white;border-radius:20px;cursor:pointer;font-size:13px;}
+
+/* Fonts */
+.f-serif{font-family:'Noto Serif SC',serif !important;}
+.f-sans {font-family:'Noto Sans SC',sans-serif !important;}
+.f-kai  {font-family:'Ma Shan Zheng',cursive !important;}
+.f-wei  {font-family:'ZCOOL XiaoWei',serif !important;}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">🌸 小书屋</div>
+  <div class="topbar-right">
+    <button class="btn-import" id="import-btn" onclick="document.getElementById('fi').click()">＋ 导入书籍</button>
+    <input type="file" id="fi" multiple accept=".txt,.docx,.pdf,.md,.html,.htm">
+    <!-- Login / user area -->
+    <div id="auth-area">
+      <button class="btn-login" onclick="openAuth('login')">登录 / 注册</button>
+    </div>
+    <div id="user-area" style="display:none">
+      <div class="user-chip" onclick="toggleUD()">
+        <div class="user-avatar" id="u-avatar"></div>
+        <span id="u-name-chip"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- USER DROPDOWN -->
+<div class="user-dropdown" id="ud">
+  <div class="ud-head">
+    <div class="ud-name" id="ud-name"></div>
+    <div class="ud-email" id="ud-email"></div>
+  </div>
+  <div class="ud-item" onclick="closeUD()">📚 我的书架</div>
+  <div class="ud-item danger" onclick="doLogout()">🚪 退出登录</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- SHELF -->
+  <div id="shelf-view">
+    <div id="empty-state" class="empty-shelf">
+      <div class="empty-icon">📚</div>
+      <div class="empty-text">书架还空着呢</div>
+      <div class="empty-sub">把喜欢的书放进来吧 ✨</div>
+      <div class="empty-hint">支持 TXT · DOCX · PDF · MD · HTML</div>
+    </div>
+    <div id="books-area" style="display:none">
+      <div class="shelf-header">
+        <span class="shelf-title">我的书架</span>
+        <span class="bk-cnt" id="bk-cnt"></span>
+      </div>
+      <div class="books-grid" id="books-grid"></div>
+    </div>
+  </div>
+
+  <!-- READER -->
+  <div id="reader-view" style="display:none">
+    <div class="reader-body" id="reader-body">
+      <!-- TOC -->
+      <div class="toc-panel hidden" id="toc-panel">
+        <div class="toc-head">🌿 目 录</div>
+        <div class="toc-list" id="toc-list"></div>
+      </div>
+      <!-- Scroll mode -->
+      <div class="reading-wrap" id="reading-wrap" style="display:none" onscroll="onScroll()">
+        <div class="reading-content f-serif" id="reading-content"></div>
+        <div class="loading" id="loading"><div class="spin"></div></div>
+      </div>
+      <!-- Page mode -->
+      <div class="page-wrap" id="page-wrap" style="display:none">
+        <div class="page-left-hit" onclick="pagePrev()"><div class="page-arrow">‹</div></div>
+        <div class="page-right-hit" onclick="pageNext()"><div class="page-arrow">›</div></div>
+        <div class="page-content f-serif" id="page-content"></div>
+        <div class="page-indicator" id="page-indicator"></div>
+      </div>
+      <!-- PDF -->
+      <div class="pdf-wrap" id="pdf-wrap" style="display:none">
+        <iframe id="pdf-iframe" title="PDF 阅读"></iframe>
+      </div>
+    </div>
+
+    <div class="progress-wrap"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+
+    <!-- SETTINGS DRAWER (slides up above bottom bar) -->
+    <div class="settings-drawer" id="settings-drawer">
+      <div class="drawer-inner">
+
+        <!-- Row 1: 风格主题 -->
+        <div class="drawer-row">
+          <div class="drawer-row-label">风格</div>
+          <div class="drawer-row-content">
+            <div class="theme-card active" id="tc-paper"    onclick="setTheme('paper',this)"><div class="tc-swatch tc-paper"></div><div class="theme-name">纸质</div></div>
+            <div class="theme-card" id="tc-eye"             onclick="setTheme('eye',this)"><div class="tc-swatch tc-eye"></div><div class="theme-name">护眼</div></div>
+            <div class="theme-card" id="tc-lavender"        onclick="setTheme('lavender',this)"><div class="tc-swatch tc-lavender"></div><div class="theme-name">薰衣草</div></div>
+            <div class="theme-card" id="tc-guofeng"         onclick="setTheme('guofeng',this)"><div class="tc-swatch tc-guofeng"></div><div class="theme-name">古风</div></div>
+            <div class="theme-card" id="tc-ocean"           onclick="setTheme('ocean',this)"><div class="tc-swatch tc-ocean"></div><div class="theme-name">海洋</div></div>
+            <div class="theme-card" id="tc-night"           onclick="setTheme('night',this)"><div class="tc-swatch tc-night"></div><div class="theme-name">夜间</div></div>
+          </div>
+        </div>
+
+        <div class="drawer-divider"></div>
+
+        <!-- Row 2: 字体 & 字号 -->
+        <div class="drawer-row">
+          <div class="drawer-row-label">字体</div>
+          <div class="drawer-row-content">
+            <button class="opt-btn" id="font-serif"  onclick="setFontOpt('serif',this)">宋体</button>
+            <button class="opt-btn" id="font-sans"   onclick="setFontOpt('sans',this)">黑体</button>
+            <button class="opt-btn" id="font-kai"    onclick="setFontOpt('kai',this)">楷书</button>
+            <button class="opt-btn" id="font-wei"    onclick="setFontOpt('wei',this)">小薇体</button>
+          </div>
+        </div>
+
+        <div class="drawer-divider"></div>
+
+        <!-- Row 3: 字号 & 字色 -->
+        <div class="drawer-row">
+          <div class="drawer-row-label">字号</div>
+          <div class="drawer-row-content">
+            <button class="opt-btn size-btn" onclick="sizeAdj(-2)">A⁻</button>
+            <span class="size-display" id="size-lbl">17px</span>
+            <button class="opt-btn size-btn" onclick="sizeAdj(2)">A⁺</button>
+            <div class="drawer-mini-sep"></div>
+            <div class="drawer-row-label" style="margin:0 6px 0 2px">字色</div>
+            <div class="color-swatches" id="color-swatches">
+              <button class="color-dot active" data-color="default" title="默认" onclick="setTextColor('default',this)" style="background:linear-gradient(135deg,#4a3040,#6b4226)"></button>
+              <button class="color-dot" data-color="#1a1a1a" title="纯黑" onclick="setTextColor('#1a1a1a',this)" style="background:#1a1a1a"></button>
+              <button class="color-dot" data-color="#3d2b1f" title="深褐" onclick="setTextColor('#3d2b1f',this)" style="background:#3d2b1f"></button>
+              <button class="color-dot" data-color="#1a3040" title="深蓝" onclick="setTextColor('#1a3040',this)" style="background:#1a3040"></button>
+              <button class="color-dot" data-color="#2a3820" title="深绿" onclick="setTextColor('#2a3820',this)" style="background:#2a3820"></button>
+              <button class="color-dot" data-color="#888" title="灰色" onclick="setTextColor('#888',this)" style="background:#888"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="drawer-divider"></div>
+
+        <!-- Row 4: 行距 & 宽度 -->
+        <div class="drawer-row">
+          <div class="drawer-row-label">行距</div>
+          <div class="drawer-row-content">
+            <button class="opt-btn" onclick="setLH(1.6,this)">紧</button>
+            <button class="opt-btn active" id="lh-std" onclick="setLH(1.9,this)">标准</button>
+            <button class="opt-btn" onclick="setLH(2.4,this)">宽</button>
+            <div class="drawer-mini-sep"></div>
+            <div class="drawer-row-label" style="margin:0 6px 0 2px">宽度</div>
+            <input type="range" class="width-slider" id="w-slider" min="420" max="860" value="660" oninput="setWidth(this.value)" style="flex:1;min-width:80px">
+          </div>
+        </div>
+
+        <div class="drawer-divider"></div>
+
+        <!-- Row 5: 翻页模式 -->
+        <div class="drawer-row">
+          <div class="drawer-row-label">模式</div>
+          <div class="drawer-row-content">
+            <button class="opt-btn active" id="mode-scroll" onclick="setMode('scroll',this)">📜 滚动</button>
+            <button class="opt-btn" id="mode-page"          onclick="setMode('page',this)">📄 翻页</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- BOTTOM BAR: only 3 buttons -->
+    <div class="bottom-bar" id="bottom-bar">
+      <div class="nav-btn-wrap">
+        <button class="nav-btn" id="toc-btn" onclick="toggleTOC()">☰<span>目录</span></button>
+      </div>
+      <div class="nav-btn-wrap">
+        <button class="nav-btn" onclick="closeReader()">🏠<span>主页</span></button>
+      </div>
+      <div class="nav-btn-wrap">
+        <button class="nav-btn" id="sp-btn" onclick="toggleSP(event)">⚙️<span>设置</span></button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- AUTH MODAL -->
+<div class="auth-bg" id="auth-bg">
+  <div class="auth-box">
+    <button class="auth-close" onclick="closeAuth()">×</button>
+    <div class="auth-logo">🌸</div>
+    <div class="auth-title">小书屋</div>
+    <div class="auth-sub">登录后，您的书架将永久保存</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">登 录</button>
+      <button class="auth-tab" id="tab-reg" onclick="switchTab('register')">注 册</button>
+    </div>
+    <!-- Login form -->
+    <div id="form-login" class="auth-form">
+      <div class="auth-field">
+        <div class="auth-label">用户名 / 邮箱</div>
+        <input class="auth-input" id="l-user" type="text" placeholder="请输入用户名或邮箱">
+      </div>
+      <div class="auth-field">
+        <div class="auth-label">密码</div>
+        <input class="auth-input" id="l-pass" type="password" placeholder="请输入密码">
+      </div>
+      <div class="auth-err" id="l-err"></div>
+      <button class="auth-submit" onclick="doLogin()">登 录</button>
+    </div>
+    <!-- Register form -->
+    <div id="form-reg" class="auth-form" style="display:none">
+      <div class="auth-field">
+        <div class="auth-label">用户名</div>
+        <input class="auth-input" id="r-name" type="text" placeholder="2-16个字符，支持中文">
+      </div>
+      <div class="auth-field">
+        <div class="auth-label">密码</div>
+        <input class="auth-input" id="r-pass" type="password" placeholder="至少6位">
+      </div>
+      <div class="auth-field">
+        <div class="auth-label">确认密码</div>
+        <input class="auth-input" id="r-pass2" type="password" placeholder="再次输入密码">
+      </div>
+      <div class="auth-err" id="r-err"></div>
+      <button class="auth-submit" onclick="doRegister()">注 册</button>
+    </div>
+  </div>
+</div>
+
+<!-- DRAG -->
+<div class="drag-ov" id="drag-ov"><div class="drag-big">📖</div><div class="drag-txt">松手，放入书架！</div></div>
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+<!-- CTX -->
+<div class="ctx" id="ctx">
+  <div class="ctx-item" onclick="ctxOpen()">📖 打开阅读</div>
+  <div class="ctx-item del" onclick="ctxDel()">🗑 移出书架</div>
+</div>
+<!-- DELETE MODAL -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal-box">
+    <div class="modal-icon">🌸</div>
+    <div class="modal-title">移出书架</div>
+    <div class="modal-msg" id="modal-msg"></div>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal()">取消</button>
+      <button class="modal-confirm" onclick="doDelete()">确认移出</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════ STATE ══════════════ */
+let books=[], curIdx=-1, fontSize=17, lineHeight=1.9, theme='paper', font='serif';
+let spOpen=false, tocShown=false, ctxIdx=-1, pdfBlobUrl=null;
+let readMode='scroll'; // 'scroll' | 'page'
+let pages=[], curPage=0;
+let currentUser=null;
+const EMOJIS=['🌸','📘','🌿','🍂','🌙','✨','🎋','🌊'];
+
+/* Theme config: bg, text, h1, h2, muted */
+const THEMES={
+  paper:    {bg:'#fffaf5',text:'#4a3040',h1:'#6b4226',h2:'#7a4060',muted:'#a08898',bbBg:'rgba(255,255,255,0.88)',bbBorder:'rgba(244,167,185,0.35)'},
+  eye:      {bg:'#f0f7ee',text:'#2a3820',h1:'#3a5030',h2:'#4a6040',muted:'#7a9070',bbBg:'rgba(248,255,248,0.88)',bbBorder:'rgba(160,210,160,0.4)'},
+  lavender: {bg:'#f5f0ff',text:'#362550',h1:'#5a3080',h2:'#6a40a0',muted:'#9080b0',bbBg:'rgba(250,248,255,0.88)',bbBorder:'rgba(200,180,240,0.4)'},
+  guofeng:  {bg:'#f9f0e0',text:'#3e1a08',h1:'#8b1a00',h2:'#a03020',muted:'#9a7050',bbBg:'rgba(252,245,230,0.92)',bbBorder:'rgba(180,120,60,0.3)'},
+  ocean:    {bg:'#e8f4f8',text:'#1a3a50',h1:'#0a4060',h2:'#1a5878',muted:'#5a8098',bbBg:'rgba(232,246,252,0.92)',bbBorder:'rgba(100,180,220,0.35)'},
+  night:    {bg:'#1e1825',text:'#d8cce8',h1:'#e8c0d8',h2:'#c8a0c8',muted:'#8070a0',bbBg:'rgba(30,24,37,0.95)',bbBorder:'rgba(200,150,200,0.2)'},
+};
+
+/* ══════════════ INIT ══════════════ */
+loadSession();
+loadBooks();
+renderShelf();
+setupDrag();
+document.getElementById('fi').addEventListener('change',e=>{ handleFiles([...e.target.files]); e.target.value=''; });
+
+/* ══════════════ AUTH / SESSION ══════════════ */
+function loadSession(){
+  try{
+    const s=localStorage.getItem('xsw_session');
+    if(s){ currentUser=JSON.parse(s); updateUserUI(); }
+  }catch(e){}
+}
+function saveSession(){
+  if(currentUser) localStorage.setItem('xsw_session',JSON.stringify(currentUser));
+  else localStorage.removeItem('xsw_session');
+}
+function getUsers(){ try{ return JSON.parse(localStorage.getItem('xsw_users')||'[]'); }catch(e){return[];} }
+function saveUsers(u){ localStorage.setItem('xsw_users',JSON.stringify(u)); }
+
+function openAuth(tab){
+  document.getElementById('auth-bg').classList.add('open');
+  switchTab(tab||'login');
+  ['l-user','l-pass','r-name','r-pass','r-pass2'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  ['l-err','r-err'].forEach(id=>{ const el=document.getElementById(id); el.classList.remove('show'); el.textContent=''; });
+}
+function closeAuth(){ document.getElementById('auth-bg').classList.remove('open'); }
+function switchTab(tab){
+  document.getElementById('form-login').style.display= tab==='login'?'flex':'none';
+  document.getElementById('form-reg').style.display  = tab==='register'?'flex':'none';
+  document.getElementById('tab-login').classList.toggle('active', tab==='login');
+  document.getElementById('tab-reg').classList.toggle('active',   tab==='register');
+}
+
+function doLogin(){
+  const user=document.getElementById('l-user').value.trim();
+  const pass=document.getElementById('l-pass').value;
+  if(!user||!pass){ showAuthErr('l-err','请填写完整信息'); return; }
+  const users=getUsers();
+  const found=users.find(u=> u.name===user && u.pass===btoa(unescape(encodeURIComponent(pass))));
+  if(!found){ showAuthErr('l-err','用户名或密码错误'); return; }
+  currentUser={name:found.name};
+  saveSession();
+  updateUserUI();
+  closeAuth();
+  loadBooks();
+  renderShelf();
+  toast(`欢迎回来，${found.name} 🌸`);
+}
+
+function doRegister(){
+  const name=document.getElementById('r-name').value.trim();
+  const pass=document.getElementById('r-pass').value;
+  const pass2=document.getElementById('r-pass2').value;
+  if(!name||!pass||!pass2){ showAuthErr('r-err','请填写完整信息'); return; }
+  if(name.length<2||name.length>16){ showAuthErr('r-err','用户名需 2-16 个字符'); return; }
+  if(pass.length<6){ showAuthErr('r-err','密码至少 6 位'); return; }
+  if(pass!==pass2){ showAuthErr('r-err','两次密码不一致'); return; }
+  const users=getUsers();
+  if(users.find(u=>u.name===name)){ showAuthErr('r-err','该用户名已被注册，请换一个'); return; }
+  users.push({name, pass:btoa(unescape(encodeURIComponent(pass)))});
+  saveUsers(users);
+  currentUser={name};
+  saveSession();
+  updateUserUI();
+  closeAuth();
+  loadBooks();
+  renderShelf();
+  toast(`注册成功，欢迎 ${name} 🎉`);
+}
+
+function showAuthErr(id,msg){ const el=document.getElementById(id); el.textContent=msg; el.classList.add('show'); }
+
+function updateUserUI(){
+  const hasUser=!!currentUser;
+  document.getElementById('auth-area').style.display= hasUser?'none':'block';
+  document.getElementById('user-area').style.display= hasUser?'block':'none';
+  if(hasUser){
+    const initial=(currentUser.name||'?')[0].toUpperCase();
+    document.getElementById('u-avatar').textContent=initial;
+    document.getElementById('u-name-chip').textContent=currentUser.name;
+    document.getElementById('ud-name').textContent=currentUser.name;
+    document.getElementById('ud-email').textContent='';
+  }
+}
+
+function toggleUD(){ document.getElementById('ud').classList.toggle('open'); }
+function closeUD(){ document.getElementById('ud').classList.remove('open'); }
+function doLogout(){
+  currentUser=null;
+  saveSession();
+  books=[];
+  // 如果在阅读器里，先退回书架
+  document.getElementById('reader-view').style.display='none';
+  document.getElementById('shelf-view').style.display='block';
+  window._curHtml=undefined;
+  if(pdfBlobUrl){ URL.revokeObjectURL(pdfBlobUrl); pdfBlobUrl=null; }
+  renderShelf();
+  updateUserUI();
+  closeUD();
+  // 300ms 后弹出登录框
+  setTimeout(()=>openAuth('login'), 300);
+  toast('已退出登录 👋');
+}
+document.addEventListener('click',e=>{
+  if(!document.getElementById('user-area').contains(e.target)) closeUD();
+});
+
+/* ══════════════ BOOKS STORAGE ══════════════ */
+function storageKey(){ return currentUser ? `xsw_books_${currentUser.name}` : 'xsw_books_guest'; }
+function loadBooks(){
+  try{ books=JSON.parse(localStorage.getItem(storageKey())||'[]'); }catch(e){ books=[]; }
+}
+function saveBooks(){
+  try{ localStorage.setItem(storageKey(),JSON.stringify(books)); }
+  catch(e){
+    const slim=books.map(b=>b.type==='pdf'?{...b,content:''}:b);
+    try{ localStorage.setItem(storageKey(),JSON.stringify(slim)); }catch(e2){}
+  }
+}
+
+/* ══════════════ FILE HANDLING ══════════════ */
+function handleFiles(files){
+  if(!files.length) return;
+  let done=0,ok=0;
+  files.forEach(f=>{
+    parseFile(f).then(b=>{
+      if(b){ books.push(b); ok++; }
+      if(++done===files.length){ saveBooks(); renderShelf(); toast(ok?`✨ 成功导入 ${ok} 本`:'暂不支持该格式'); }
+    });
+  });
+}
+
+function parseFile(file){
+  const ext=file.name.split('.').pop().toLowerCase();
+  const name=file.name.replace(/\.[^.]+$/,'');
+  const color=Math.floor(Math.random()*8);
+  const emoji=EMOJIS[color];
+  return new Promise(resolve=>{
+    if(ext==='pdf'){
+      const r=new FileReader();
+      r.onload=e=>resolve({name,type:'pdf',content:e.target.result,color,emoji,added:Date.now()});
+      r.readAsDataURL(file);
+    } else if(ext==='docx'){
+      const r=new FileReader();
+      r.onload=async e=>{
+        try{
+          const html=await parseDocx(e.target.result);
+          resolve({name,type:'html',content:html,color,emoji,added:Date.now()});
+        }catch(err){ resolve(null); }
+      };
+      r.readAsArrayBuffer(file);
+    } else if(['txt','md','html','htm'].includes(ext)){
+      const r=new FileReader();
+      r.onload=e=>{
+        let html='';
+        if(ext==='md') html=mdToHtml(e.target.result);
+        else if(ext==='html'||ext==='htm'){ const doc=new DOMParser().parseFromString(e.target.result,'text/html'); html=doc.body.innerHTML; }
+        else html=txtToHtml(e.target.result);
+        resolve({name,type:'html',content:html,color,emoji,added:Date.now()});
+      };
+      r.readAsText(file,'utf-8');
+    } else resolve(null);
+  });
+}
+
+function txtToHtml(t){
+  return t.split('\n').map(l=>{
+    const s=l.trim(); if(!s) return '<p>&nbsp;</p>';
+    if(s.length<30&&/^第[零一二三四五六七八九十百千\d]+[章节回幕篇]/.test(s)) return `<h2>${X(s)}</h2>`;
+    return `<p>${X(s)}</p>`;
+  }).join('');
+}
+function mdToHtml(t){
+  return t.replace(/^### (.+)/gm,'<h3>$1</h3>').replace(/^## (.+)/gm,'<h2>$1</h2>').replace(/^# (.+)/gm,'<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>');
+}
+function X(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ══════════════ DOCX PARSER (pure regex, no external lib) ══════════════
+   DOCX = ZIP containing word/document.xml (OOXML format)
+   Uses regex extraction instead of DOMParser to avoid namespace issues.
+════════════════════════════════════════════════════════════ */
+async function parseDocx(arrayBuffer){
+  const bytes = new Uint8Array(arrayBuffer);
+
+  // ── Minimal ZIP reader ──
+  function u16(b,o){ return b[o]|(b[o+1]<<8); }
+  function u32(b,o){ return (b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0; }
+
+  async function inflate(data){
+    const ds = new DecompressionStream('deflate-raw');
+    const w = ds.writable.getWriter();
+    const r = ds.readable.getReader();
+    w.write(data); w.close();
+    const chunks = [];
+    while(true){ const {done,value}=await r.read(); if(done) break; chunks.push(value); }
+    const out = new Uint8Array(chunks.reduce((a,c)=>a+c.length,0));
+    let off=0; chunks.forEach(c=>{out.set(c,off);off+=c.length;});
+    return out;
+  }
+
+  async function extractFile(targetName){
+    let pos=0;
+    while(pos < bytes.length-4){
+      if(bytes[pos]===0x50&&bytes[pos+1]===0x4b&&bytes[pos+2]===0x03&&bytes[pos+3]===0x04){
+        const comp   = u16(bytes,pos+8);
+        const csz    = u32(bytes,pos+18);
+        const fnLen  = u16(bytes,pos+26);
+        const exLen  = u16(bytes,pos+28);
+        const fn     = new TextDecoder().decode(bytes.slice(pos+30, pos+30+fnLen));
+        const dStart = pos+30+fnLen+exLen;
+        if(fn===targetName){
+          const raw = bytes.slice(dStart, dStart+csz);
+          return comp===8 ? await inflate(raw) : raw;
+        }
+        pos = dStart+csz;
+      } else { pos++; }
+    }
+    throw new Error('Not found in ZIP: '+targetName);
+  }
+
+  // ── Extract and decode XML ──
+  const xmlBytes = await extractFile('word/document.xml');
+  const xml = new TextDecoder('utf-8').decode(xmlBytes);
+
+  // ── Regex-based OOXML → HTML ──
+  // Much more robust than DOMParser with complex OOXML namespaces
+
+  // Helper: strip all XML tags from a string
+  function stripTags(s){ return s.replace(/<[^>]+>/g,''); }
+
+  // Extract text content from a <w:r> run element string
+  // Handles <w:t xml:space="preserve"> and plain <w:t>
+  function runToHtml(runXml){
+    const bold = /<w:b[ />]/.test(runXml) && !/<w:b w:val="0"/.test(runXml);
+    const ital = /<w:i[ />]/.test(runXml) && !/<w:i w:val="0"/.test(runXml);
+    // Extract all <w:t> text pieces
+    let text = '';
+    const tRe = /<w:t(?:[^>]*)>([\s\S]*?)<\/w:t>/g;
+    let tm;
+    while((tm=tRe.exec(runXml))!==null){
+      // Unescape XML entities
+      text += tm[1]
+        .replace(/&amp;/g,'&').replace(/&lt;/g,'<')
+        .replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'");
+    }
+    if(!text) return '';
+    const safe = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    if(bold) return `<strong>${safe}</strong>`;
+    if(ital) return `<em>${safe}</em>`;
+    return safe;
+  }
+
+  // Process a single <w:p> paragraph string → HTML string
+  function paraToHtml(pXml){
+    // Get style
+    const styleM = pXml.match(/<w:pStyle w:val="([^"]+)"/);
+    const style  = (styleM ? styleM[1] : '').toLowerCase();
+
+    // Collect all run text (handle <w:r>...</w:r>)
+    let inner = '';
+    const rRe = /<w:r[ >][\s\S]*?<\/w:r>/g;
+    let rm;
+    while((rm=rRe.exec(pXml))!==null){
+      inner += runToHtml(rm[0]);
+      // Check for line break after run
+      if(/<w:br[ />]/.test(rm[0])) inner += '<br>';
+    }
+
+    if(!inner.trim()) return '<p>&nbsp;</p>';
+
+    // Heading detection
+    if(/^heading\s*1$|^1$|^title$/i.test(style)) return `<h1>${inner}</h1>`;
+    if(/^heading\s*2$|^2$/i.test(style))          return `<h2>${inner}</h2>`;
+    if(/^heading\s*[34]$|^[34]$/i.test(style))    return `<h3>${inner}</h3>`;
+    return `<p>${inner}</p>`;
+  }
+
+  // Extract all top-level <w:p> and <w:tbl> from body
+  // Strip the outer <w:body> wrapper first
+  const bodyM = xml.match(/<w:body>([\s\S]*?)<\/w:body>/);
+  const bodyXml = bodyM ? bodyM[1] : xml;
+
+  let html = '';
+  // Match paragraphs and tables (non-greedy, handle nesting via sectPr end)
+  const blockRe = /<w:p[ >][\s\S]*?<\/w:p>|<w:tbl>[\s\S]*?<\/w:tbl>/g;
+  let bm;
+  while((bm=blockRe.exec(bodyXml))!==null){
+    const block = bm[0];
+    if(block.startsWith('<w:tbl')){
+      // Simple table extraction
+      html += '<table style="border-collapse:collapse;width:100%;margin:1em 0">';
+      const trRe = /<w:tr[ >][\s\S]*?<\/w:tr>/g;
+      let trm;
+      while((trm=trRe.exec(block))!==null){
+        html += '<tr>';
+        const tcRe = /<w:tc[ >][\s\S]*?<\/w:tc>/g;
+        let tcm;
+        while((tcm=tcRe.exec(trm[0]))!==null){
+          // Get all text in cell
+          const cellText = [];
+          const ctRe = /<w:t(?:[^>]*)>([\s\S]*?)<\/w:t>/g;
+          let ct;
+          while((ct=ctRe.exec(tcm[0]))!==null) cellText.push(ct[1]);
+          const safe = cellText.join('').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+          html += `<td style="border:1px solid #ccc;padding:5px 10px">${safe}</td>`;
+        }
+        html += '</tr>';
+      }
+      html += '</table>';
+    } else {
+      html += paraToHtml(block);
+    }
+  }
+
+  return html || '<p>（文档内容为空）</p>';
+}
+
+/* ══════════════ SHELF ══════════════ */
+function renderShelf(){
+  const empty=document.getElementById('empty-state');
+  const area=document.getElementById('books-area');
+  const grid=document.getElementById('books-grid');
+  document.getElementById('bk-cnt').textContent=`共 ${books.length} 本`;
+  if(!books.length){ empty.style.display='flex'; area.style.display='none'; return; }
+  empty.style.display='none'; area.style.display='block';
+  grid.innerHTML='';
+  books.forEach((b,i)=>{
+    const d=document.createElement('div'); d.className='book-card';
+    d.innerHTML=`<div class="book-cover bc-${b.color}"><div class="book-cover-inner">${X(b.name)}</div><div class="book-emoji">${b.emoji||'📖'}</div></div><div class="book-label">${X(b.name)}</div>`;
+    d.onclick=()=>openBook(i);
+    d.oncontextmenu=e=>{ e.preventDefault(); showCtx(e,i); };
+    grid.appendChild(d);
+  });
+}
+
+/* ══════════════ CTX / MODAL ══════════════ */
+function showCtx(e,i){ ctxIdx=i; const m=document.getElementById('ctx'); m.style.left=e.clientX+'px'; m.style.top=e.clientY+'px'; m.classList.add('open'); }
+function ctxOpen(){ closeCtx(); openBook(ctxIdx); }
+function ctxDel(){ closeCtx(); showModal(ctxIdx); }
+function closeCtx(){ document.getElementById('ctx').classList.remove('open'); }
+document.addEventListener('click',()=>closeCtx());
+function showModal(i){ ctxIdx=i; document.getElementById('modal-msg').textContent=`确定把《${books[i].name}》从书架移出吗？`; document.getElementById('modal-bg').classList.add('open'); }
+function closeModal(){ document.getElementById('modal-bg').classList.remove('open'); }
+function doDelete(){ books.splice(ctxIdx,1); saveBooks(); renderShelf(); closeModal(); toast('已移出书架 🌸'); }
+
+/* ══════════════ OPEN BOOK ══════════════ */
+function openBook(i){
+  curIdx=i;
+  const b=books[i];
+  document.getElementById('shelf-view').style.display='none';
+  const rv=document.getElementById('reader-view');
+  rv.style.display='flex';
+  rv.style.flexDirection='column';
+  rv.style.height='100%';
+
+  if(pdfBlobUrl){ URL.revokeObjectURL(pdfBlobUrl); pdfBlobUrl=null; }
+  // Hide all content areas first
+  document.getElementById('reading-wrap').style.display='none';
+  document.getElementById('page-wrap').style.display='none';
+  document.getElementById('pdf-wrap').style.display='none';
+  document.getElementById('reading-content').innerHTML='';
+  document.getElementById('toc-list').innerHTML='';
+  document.getElementById('prog').style.width='0%';
+
+  if(b.type==='pdf'){
+    showPDF(b.content);
+  } else {
+    const fullHtml=`<div class="book-title-block"><h1>${X(b.name)}</h1><div class="subtitle">${b.emoji||''} · 本地阅读</div></div>${b.content}`;
+    window._curHtml=fullHtml;
+    document.getElementById('reading-content').innerHTML=fullHtml;
+    buildTOC();
+    applyFont(font);
+    applyStyles();
+    switchReadMode(readMode);  // this will show the right panel
+  }
+  applyThemeFull(theme);
+}
+
+/* ══════════════ READ MODES ══════════════ */
+function setMode(m, btn){
+  readMode=m;
+  document.getElementById('mode-scroll').classList.toggle('active', m==='scroll');
+  document.getElementById('mode-page').classList.toggle('active',   m==='page');
+  if(window._curHtml!==undefined) switchReadMode(m);
+}
+function switchReadMode(m){
+  if(m==='scroll'){
+    document.getElementById('reading-wrap').style.display='flex';
+    document.getElementById('page-wrap').style.display='none';
+    document.getElementById('reading-wrap').scrollTop=0;
+    applyThemeFull(theme);
+  } else {
+    document.getElementById('reading-wrap').style.display='none';
+    document.getElementById('page-wrap').style.display='flex';
+    buildPages();
+    applyThemeFull(theme);
+  }
+}
+
+/* ── PAGE MODE LOGIC ── */
+/* We split content into "pages" by paragraph/heading chunks.
+   Each page shows as many blocks as fit in the visible area. */
+function buildPages(){
+  const wrap=document.getElementById('page-wrap');
+  const pc=document.getElementById('page-content');
+
+  // Parse content into block elements
+  const tmp=document.createElement('div');
+  tmp.innerHTML=window._curHtml||'';
+  const nodes=[...tmp.childNodes].filter(n=>n.nodeType===1||(n.nodeType===3&&n.textContent.trim()));
+
+  // Chunk into pages based on estimated char count per page
+  // Visible area height estimate
+  const areaH=wrap.clientHeight||600;
+  const lineH=fontSize*lineHeight;
+  const linesPerPage=Math.floor((areaH-80)/lineH);
+  const charsPerLine=Math.floor((Math.min(parseInt(document.getElementById('w-slider').value)||660,660)-72)/( fontSize*0.55 ));
+  const charsPerPage=Math.max(200, linesPerPage*charsPerLine);
+
+  pages=[];
+  let cur=[], curLen=0;
+  nodes.forEach(node=>{
+    const txt=node.textContent||'';
+    const len=Math.max(txt.length,20);
+    if(curLen+len>charsPerPage && cur.length>0){
+      pages.push(cur.map(n=>n.outerHTML||n.textContent).join(''));
+      cur=[]; curLen=0;
+    }
+    cur.push(node); curLen+=len;
+  });
+  if(cur.length) pages.push(cur.map(n=>n.outerHTML||n.textContent).join(''));
+  if(!pages.length) pages=[''];
+
+  curPage=0;
+  renderPage(curPage);
+}
+
+function renderPage(idx, dir){
+  const pc=document.getElementById('page-content');
+  const indicator=document.getElementById('page-indicator');
+  const t=THEMES[theme]||THEMES.paper;
+
+  if(dir){
+    const outCls=dir==='next'?'page-slide-out-left':'page-slide-out-right';
+    const inCls =dir==='next'?'page-slide-in-right':'page-slide-in-left';
+    pc.classList.add(outCls);
+    setTimeout(()=>{
+      pc.classList.remove(outCls);
+      pc.innerHTML=pages[idx]||'';
+      applyPageStyles(pc,t);
+      pc.classList.add(inCls);
+      setTimeout(()=>pc.classList.remove(inCls),260);
+    },200);
+  } else {
+    pc.innerHTML=pages[idx]||'';
+    applyPageStyles(pc,t);
+  }
+
+  indicator.textContent=`${idx+1} / ${pages.length}`;
+  document.getElementById('prog').style.width=(pages.length>1?(idx/(pages.length-1)*100):100).toFixed(1)+'%';
+}
+
+function applyPageStyles(pc,t){
+  pc.style.fontSize=fontSize+'px';
+  pc.style.lineHeight=lineHeight;
+  pc.style.color=t.text;
+  pc.style.maxWidth=document.getElementById('w-slider').value+'px';
+  pc.querySelectorAll('h1').forEach(h=>h.style.color=t.h1);
+  pc.querySelectorAll('h2,h3').forEach(h=>h.style.color=t.h2);
+  // apply font class
+  pc.classList.remove('f-serif','f-sans','f-kai','f-wei');
+  pc.classList.add('f-'+font);
+}
+
+function pageNext(){
+  if(curPage<pages.length-1){ curPage++; renderPage(curPage,'next'); }
+}
+function pagePrev(){
+  if(curPage>0){ curPage--; renderPage(curPage,'prev'); }
+}
+
+/* ══════════════ PDF ══════════════ */
+function showPDF(dataUrl){
+  document.getElementById('pdf-wrap').style.display='flex';
+  const wrap=document.getElementById('pdf-wrap');
+  wrap.innerHTML='';
+  const iframe=document.createElement('iframe');
+  iframe.id='pdf-iframe'; iframe.title='PDF 阅读';
+  iframe.style.cssText='flex:1;border:none;width:100%;height:100%;';
+  wrap.appendChild(iframe);
+  if(!dataUrl){ showPDFFallback(wrap); return; }
+  try{
+    const arr=dataUrl.split(',');
+    const mime=arr[0].match(/:(.*?);/)[1];
+    const bstr=atob(arr[1]);
+    const u8=new Uint8Array(bstr.length);
+    for(let j=0;j<bstr.length;j++) u8[j]=bstr.charCodeAt(j);
+    const blob=new Blob([u8],{type:mime});
+    pdfBlobUrl=URL.createObjectURL(blob);
+    iframe.src=pdfBlobUrl;
+  }catch(e){ showPDFFallback(wrap); }
+}
+function showPDFFallback(wrap){
+  wrap.innerHTML=`<div class="pdf-fallback"><div class="pdf-fallback-icon">🌸</div><div class="pdf-fallback-title">PDF 仅支持本地打开</div><div class="pdf-fallback-msg">当前预览环境对 PDF 有沙箱限制。<br><br>请 <strong>下载 HTML 文件</strong>后用 Chrome / Edge 打开，即可完整预览 PDF 📖</div></div>`;
+}
+
+/* ══════════════ TOC ══════════════ */
+function buildTOC(){
+  const hs=document.getElementById('reading-content').querySelectorAll('h1,h2,h3');
+  const list=document.getElementById('toc-list'); list.innerHTML='';
+  if(!hs.length){ list.innerHTML='<div style="padding:14px 16px;font-size:12px;color:#b0a0b0">暂无目录</div>'; return; }
+  hs.forEach((h,i)=>{
+    h.id='h'+i;
+    const el=document.createElement('div'); el.className='toc-item';
+    el.style.paddingLeft=(h.tagName==='H1'?16:h.tagName==='H2'?26:36)+'px';
+    el.textContent=h.textContent;
+    el.onclick=()=>{
+      if(readMode==='page'){
+        // find which page contains this heading by searching page html
+        for(let p=0;p<pages.length;p++){
+          if(pages[p].includes(h.textContent.substring(0,20))){ curPage=p; renderPage(curPage); break; }
+        }
+      } else {
+        h.scrollIntoView({behavior:'smooth',block:'start'});
+      }
+      document.querySelectorAll('.toc-item').forEach(x=>x.classList.remove('active')); el.classList.add('active');
+    };
+    list.appendChild(el);
+  });
+}
+function toggleTOC(){
+  tocShown=!tocShown;
+  document.getElementById('toc-panel').classList.toggle('hidden',!tocShown);
+  document.getElementById('toc-btn').classList.toggle('active-tab',tocShown);
+}
+
+/* ══════════════ CLOSE ══════════════ */
+function closeReader(){
+  document.getElementById('reader-view').style.display='none';
+  document.getElementById('shelf-view').style.display='block';
+  window._curHtml=undefined;
+  if(pdfBlobUrl){ URL.revokeObjectURL(pdfBlobUrl); pdfBlobUrl=null; }
+  closeSP();
+}
+/* ══════════════ PROGRESS (scroll mode) ══════════════ */
+function onScroll(){
+  const el=document.getElementById('reading-wrap');
+  const tot=el.scrollHeight-el.clientHeight;
+  document.getElementById('prog').style.width=(tot>0?el.scrollTop/tot*100:0).toFixed(1)+'%';
+}
+
+/* ══════════════ STYLE CONTROLS ══════════════ */
+let customTextColor = null; // null = use theme default
+
+function applyStyles(){
+  const c=document.getElementById('reading-content');
+  c.style.fontSize=fontSize+'px'; c.style.lineHeight=lineHeight;
+  c.style.maxWidth=document.getElementById('w-slider').value+'px';
+  applyThemeFull(theme);
+}
+function sizeAdj(d){
+  fontSize=Math.max(12,Math.min(28,fontSize+d));
+  document.getElementById('size-lbl').textContent=fontSize+'px';
+  if(readMode==='page') buildPages();
+  else applyStyles();
+}
+function setLH(v,btn){
+  lineHeight=v;
+  document.querySelectorAll('.opt-btn[onclick*="setLH"]').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(readMode==='page') buildPages();
+  else applyStyles();
+}
+function setWidth(v){
+  document.getElementById('reading-content').style.maxWidth=v+'px';
+  if(readMode==='page') buildPages();
+}
+function setFontOpt(v, btn){
+  font=v;
+  applyFont(v);
+  document.querySelectorAll('[id^="font-"]').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(readMode==='page') renderPage(curPage);
+}
+function setFont(v){ font=v; applyFont(v); if(readMode==='page') renderPage(curPage); }
+function applyFont(v){
+  const c=document.getElementById('reading-content');
+  c.classList.remove('f-serif','f-sans','f-kai','f-wei');
+  c.classList.add('f-'+v);
+}
+function setTextColor(color, btn){
+  customTextColor = color==='default' ? null : color;
+  document.querySelectorAll('.color-dot').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(customTextColor){
+    applyTextColor();
+  } else {
+    // Reset to theme — clear any inline color overrides first
+    const rc=document.getElementById('reading-content');
+    const pc=document.getElementById('page-content');
+    rc.style.color='';
+    pc.style.color='';
+    rc.querySelectorAll('p,li,td').forEach(el=>el.style.color='');
+    pc.querySelectorAll('p,li,td').forEach(el=>el.style.color='');
+    applyThemeFull(theme); // re-apply theme colors
+  }
+}
+function applyTextColor(){
+  if(!customTextColor) return;
+  const rc=document.getElementById('reading-content');
+  const pc=document.getElementById('page-content');
+  rc.style.color=customTextColor;
+  pc.style.color=customTextColor;
+  rc.querySelectorAll('p,li,td').forEach(el=>el.style.color=customTextColor);
+  pc.querySelectorAll('p,li,td').forEach(el=>el.style.color=customTextColor);
+}
+
+/* ══════════════ THEME ══════════════ */
+function setTheme(t,el){
+  theme=t;
+  applyThemeFull(t);
+  document.querySelectorAll('.theme-card').forEach(c=>c.classList.remove('active'));
+  // el might be the card itself or a child; find the card
+  const card=el?.closest?.('.theme-card')||el;
+  if(card) card.classList.add('active');
+}
+
+function applyThemeFull(t){
+  theme=t;
+  const cfg=THEMES[t]||THEMES.paper;
+
+  // Scroll reading area
+  const rw=document.getElementById('reading-wrap');
+  rw.style.background=cfg.bg;
+  rw.style.color=cfg.text;
+
+  // Reading content text & heading colors
+  const rc=document.getElementById('reading-content');
+  rc.style.color=cfg.text;
+  rc.querySelectorAll('h1').forEach(h=>h.style.color=cfg.h1);
+  rc.querySelectorAll('h2,h3').forEach(h=>h.style.color=cfg.h2);
+
+  // Page wrap
+  const pw=document.getElementById('page-wrap');
+  pw.style.background=cfg.bg;
+  pw.style.color=cfg.text;
+
+  // Re-render page content if in page mode
+  if(readMode==='page') renderPage(curPage);
+
+  // TOC panel
+  const tp=document.getElementById('toc-panel');
+  if(t==='night'){
+    tp.style.background='#251c2e'; tp.style.borderColor='rgba(200,150,200,0.2)';
+    tp.style.color='#9080a0';
+  } else if(t==='guofeng'){
+    tp.style.background='#f5e8cc'; tp.style.borderColor='rgba(160,80,30,0.25)';
+    tp.style.color='#7a4020';
+  } else if(t==='ocean'){
+    tp.style.background='#daf0f8'; tp.style.borderColor='rgba(80,160,200,0.25)';
+    tp.style.color='#2a6080';
+  } else {
+    tp.style.background='rgba(255,250,253,0.96)'; tp.style.borderColor='rgba(244,167,185,0.35)';
+    tp.style.color='';
+  }
+  // TOC items inherit panel color via CSS; update muted items
+  document.querySelectorAll('.toc-item').forEach(el=>el.style.color=cfg.muted);
+
+  // Bottom bar & nav buttons
+  const bb=document.getElementById('bottom-bar');
+  if(bb){ bb.style.background=cfg.bbBg; bb.style.borderColor=cfg.bbBorder; }
+  document.querySelectorAll('.nav-btn,.size-display,.opt-btn').forEach(b=>{ if(t==='night') b.style.color='#9080a0'; else b.style.color=''; });
+
+  // Settings drawer background (night mode)
+  const drawer=document.getElementById('settings-drawer');
+  if(drawer){
+    if(t==='night'){
+      drawer.style.background='rgba(30,24,37,0.97)';
+      drawer.style.borderColor='rgba(200,150,200,0.2)';
+      document.querySelectorAll('.drawer-row-label,.drawer-divider').forEach(l=>l.style.color='#8070a0');
+      document.querySelectorAll('.opt-btn').forEach(l=>{ l.style.background='#352840'; l.style.borderColor='rgba(200,150,200,0.2)'; l.style.color='#c0b0d0'; });
+      document.getElementById('w-slider').style.accentColor='#c8a0c8';
+    } else {
+      drawer.style.background='rgba(255,255,255,0.97)';
+      drawer.style.borderColor='';
+      document.querySelectorAll('.drawer-row-label').forEach(l=>l.style.color='');
+      document.querySelectorAll('.opt-btn').forEach(l=>{ l.style.background=''; l.style.borderColor=''; l.style.color=''; });
+      document.getElementById('w-slider').style.accentColor='';
+    }
+  }
+
+  // Apply custom text color override if set
+  applyTextColor();
+}
+
+/* ══════════════ SETTINGS DRAWER ══════════════ */
+function toggleSP(e){
+  if(e) e.stopPropagation();
+  spOpen=!spOpen;
+  document.getElementById('settings-drawer').classList.toggle('open', spOpen);
+  document.getElementById('sp-btn').classList.toggle('active-tab', spOpen);
+}
+function closeSP(){
+  spOpen=false;
+  document.getElementById('settings-drawer').classList.remove('open');
+  document.getElementById('sp-btn').classList.remove('active-tab');
+}
+
+/* ══════════════ DRAG ══════════════ */
+function setupDrag(){
+  let n=0; const ov=document.getElementById('drag-ov');
+  document.addEventListener('dragenter',e=>{ e.preventDefault(); n++; ov.classList.add('on'); });
+  document.addEventListener('dragleave',()=>{ n--; if(n<=0){n=0;ov.classList.remove('on');} });
+  document.addEventListener('dragover',e=>e.preventDefault());
+  document.addEventListener('drop',e=>{ e.preventDefault(); n=0; ov.classList.remove('on'); handleFiles([...e.dataTransfer.files]); });
+}
+
+/* ══════════════ TOAST ══════════════ */
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2600); }
+
+/* ══════════════ KEYBOARD ══════════════ */
+document.addEventListener('keydown',e=>{
+  const rv=document.getElementById('reader-view');
+  if(rv.style.display==='none'||!rv.style.display||rv.style.display==='') return;
+  if(e.key==='Escape') closeReader();
+  if(readMode==='page'){
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' ') pageNext();
+    if(e.key==='ArrowLeft'||e.key==='ArrowUp') pagePrev();
+  } else {
+    if(e.key==='ArrowDown'||e.key===' ') document.getElementById('reading-wrap').scrollBy({top:120,behavior:'smooth'});
+    if(e.key==='ArrowUp') document.getElementById('reading-wrap').scrollBy({top:-120,behavior:'smooth'});
+    if(e.key==='PageDown') document.getElementById('reading-wrap').scrollBy({top:window.innerHeight*0.85,behavior:'smooth'});
+    if(e.key==='PageUp') document.getElementById('reading-wrap').scrollBy({top:-window.innerHeight*0.85,behavior:'smooth'});
+  }
+});
+
+/* Enter key on auth inputs */
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!document.getElementById('auth-bg').classList.contains('open')) return;
+  const loginVisible=document.getElementById('form-login').style.display!=='none';
+  if(loginVisible) doLogin(); else doRegister();
+});
+/* ══════════════ PWA SERVICE WORKER ══════════════ */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/reader/sw.js', { scope: '/reader/' })
+      .then(reg => {
+        console.log('[SW] 注册成功，scope:', reg.scope);
+        // 有新版本时提示刷新
+        reg.addEventListener('updatefound', () => {
+          const newWorker = reg.installing;
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              toast('✨ 应用已更新，刷新页面生效');
+            }
+          });
+        });
+      })
+      .catch(err => console.warn('[SW] 注册失败:', err));
+  });
+
+  // A2HS 安装提示
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    setTimeout(() => {
+      const t = document.getElementById('toast');
+      toast('📲 点击可将小书屋安装到桌面');
+      t.style.cursor = 'pointer';
+      t.onclick = async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') toast('🌸 安装成功！');
+        deferredPrompt = null;
+        t.onclick = null;
+        t.style.cursor = '';
+      };
+    }, 3000);
+  });
+
+  window.addEventListener('appinstalled', () => {
+    toast('🌸 小书屋已添加到主屏幕');
+    deferredPrompt = null;
+  });
+}
+</script>
+</body>
+</html>
